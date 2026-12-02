@@ -1,3 +1,5 @@
+name: studentmanagmentwebprog
+
 services:
   db:
     image: postgres:18-alpine
@@ -44,20 +46,14 @@ services:
       dockerfile: frontend/Dockerfile
       target: frontend
     environment:
-      BACKEND_URL: http://backend:8080
+      NODE_ENV: production
       HOST: 0.0.0.0
       PORT: "3000"
-      PROTOCOL_HEADER: x-forwarded-proto
-      HOST_HEADER: x-forwarded-host
-      ORIGIN: ${APP_ORIGIN:-http://localhost:${APP_PORT:-8088}}
+      BACKEND_URL: http://backend:8080
+      ORIGIN: http://localhost:${APP_PORT:-8088}
     depends_on:
       backend:
         condition: service_healthy
-    healthcheck:
-      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/login').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
-      interval: 5s
-      timeout: 3s
-      retries: 20
 
   web:
     build:
@@ -67,8 +63,7 @@ services:
     ports:
       - "127.0.0.1:${APP_PORT:-8088}:80"
     depends_on:
-      frontend:
-        condition: service_healthy
+      - frontend
 
 volumes:
   postgres_data:

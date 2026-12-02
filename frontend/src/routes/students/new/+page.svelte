@@ -1,16 +1,14 @@
 <script>
     import { goto } from '$app/navigation';
-    import { api, ApiError } from '#lib/api.js';
+    import { ApiError } from '#lib/api.js';
+    import { studentsApi } from '#lib/studentsApi.js';
     import StudentForm from '../../studentForm.svelte';
 
     /** @param {import('#lib/studentTypes.js').StudentInput} data */
     async function saveStudent(data) {
         let student;
         try {
-            student = await api('/api/requests', {
-                method: 'POST',
-                body: JSON.stringify(data)
-            });
+            student = await studentsApi.create(data);
         } catch (error) {
             if (error instanceof ApiError && error.status === 401) {
                 await goto('/login', { refreshAll: true });

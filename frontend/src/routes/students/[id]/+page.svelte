@@ -1,7 +1,8 @@
 <script>
     import { getContext } from 'svelte';
     import { goto } from '$app/navigation';
-    import { api, ApiError } from '#lib/api.js';
+    import { ApiError } from '#lib/api.js';
+    import { studentsApi } from '#lib/studentsApi.js';
 
 
     let { data } = $props();
@@ -17,7 +18,7 @@
         deleting = true;
         message = '';
         try {
-            await api(`/api/requests/${student.ID}`, { method: 'DELETE' });
+            await studentsApi.remove(student.ID);
             await goto('/', { refreshAll: true });
         } catch (error) {
             message = error instanceof Error ? error.message : 'Не удалось удалить студента.';

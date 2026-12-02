@@ -1,6 +1,6 @@
 <script>
     import { goto } from '$app/navigation';
-    import { api } from '#lib/api.js';
+    import { authApi } from '#lib/auth.js';
 
 
     let { registration = false } = $props();
@@ -20,23 +20,17 @@
             return;
         }
 
-        let url;
-        let data;
-        if (registration) {
-            url = '/api/auth/register';
-            data = { username: login, password, email: String(fields.get('email') ?? '') };
-        } else {
-            url = '/api/auth/login';
-            data = { username: login, password };
-        }
+        const data = { username: login, password };
 
         loading = true;
         message = '';
         try {
-            await api(url, {
-                method: 'POST',
-                body: JSON.stringify(data)
-            });
+            if (registration) {
+                const email = String(fields.get('email') ?? '');
+                await authApi.register({ ...data, email });
+            } else {
+                await authApi.login(data);
+            }
             await goto('/', { refreshAll: true });
         } catch (error) {
             message = error instanceof Error ? error.message : 'Не удалось выполнить запрос. Повторите попытку.';

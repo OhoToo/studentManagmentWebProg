@@ -1,6 +1,7 @@
 <script>
     import { goto } from '$app/navigation';
-    import { api, ApiError } from '#lib/api.js';
+    import { ApiError } from '#lib/api.js';
+    import { studentsApi } from '#lib/studentsApi.js';
     import StudentForm from '../../../studentForm.svelte';
 
     let { data } = $props();
@@ -9,10 +10,7 @@
     /** @param {import('#lib/studentTypes.js').StudentInput} values */
     async function saveStudent(values) {
         try {
-            await api(`/api/requests/${student.ID}`, {
-                method: 'PUT',
-                body: JSON.stringify(values)
-            });
+            await studentsApi.update(student.ID, values);
         } catch (error) {
             if (error instanceof ApiError && error.status === 401) {
                 await goto('/login', { refreshAll: true });

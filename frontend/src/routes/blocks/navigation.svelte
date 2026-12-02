@@ -1,7 +1,7 @@
 <script>
     import logo from '../../../../favicon.png';
     import { goto } from '$app/navigation';
-    import { api } from '#lib/api.js';
+    import { authApi } from '#lib/auth.js';
 
 
     /** @type {{ links: { href: string, text: string }[], user?: App.User | null }} */
@@ -15,7 +15,7 @@
         loading = true;
         message = '';
         try {
-            await api('/api/auth/logout', { method: 'POST' });
+            await authApi.logout();
             await goto('/login', { refreshAll: true });
         } catch (error) {
             message = error instanceof Error ? error.message : 'Не удалось выйти.';

@@ -1,9 +1,10 @@
 import { defer, map, Subject } from 'rxjs';
-import { api, ApiError } from './api.js';
+import { ApiError } from './api.js';
+import { studentsApi } from './studentsApi.js';
 
 /** @returns {import('rxjs').Observable<import('./studentTypes.js').Student[]>} */
 export function loadStudents() {
-    return defer(() => api('/api/requests')).pipe(
+    return defer(() => studentsApi.list()).pipe(
         map(students => {
             if (!Array.isArray(students)) {
                 throw new ApiError(502, 'Сервер вернул список студентов в неожиданном формате.');
