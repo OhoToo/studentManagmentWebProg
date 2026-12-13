@@ -3,6 +3,12 @@ import { javaRequest, JavaError } from '#lib/server/java.js';
 
 /** @type {import('./$types').PageServerLoad} */
 export async function load(event) {
+    const { authError } = await event.parent();
+    if (authError) error(503, authError);
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(event.params.id)) {
+        error(404, 'Студент не найден.');
+    }
+
     try {
         /** @type {import('#lib/studentTypes.js').Student} */
         const student = await javaRequest(event, `requests/${encodeURIComponent(event.params.id)}`);

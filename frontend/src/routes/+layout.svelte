@@ -2,8 +2,7 @@
     import '../app.css';
     import favicon from '../../../favicon.png';
     import { setContext } from 'svelte';
-    import { page } from '$app/state';
-    import { refreshAll } from '$app/navigation';
+    import { navigating, page } from '$app/state';
     import Navigation from './blocks/navigation.svelte';
     import { links as baseLinks } from './basePages';
 
@@ -31,15 +30,22 @@
 {/if}
 
 
+<!-- ! Loading block ------------------------------------------- -->
+
+{#if navigating.to}
+    <p class="loading-message panel">Загрузка страницы…</p>
+{/if}
+
 <!-- ! Page content block ------------------------------------------- -->
 
-{#if data.authError && page.route.id !== '/login' && page.route.id !== '/register'}
-    <main>
-        <h1>Не удалось открыть страницу</h1>
-        <p class="form-message">{data.authError}</p>
-        <button type="button" onclick={() => refreshAll()}>Повторить</button>
-        <a href="/login">Ко входу</a>
-    </main>
-{:else}
-    {@render children()}
-{/if}
+{@render children()}
+
+<style>
+    .loading-message {
+        position: fixed;
+        right: 16px;
+        bottom: 16px;
+        margin: 0;
+        padding: 8px 12px;
+    }
+</style>

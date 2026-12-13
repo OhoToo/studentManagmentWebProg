@@ -1,4 +1,5 @@
 import { json } from '@sveltejs/kit';
+import { clearStudentsCache, getStudents } from '#lib/server/studentsCache.js';
 import { clearTokens, javaRequest, JavaError, saveTokens, sendToJava } from '#lib/server/java.js';
 
 /** @type {import('./$types').RequestHandler} */
@@ -45,7 +46,13 @@ async function handle(event) {
         }
 
         const body = ['POST', 'PUT', 'PATCH'].includes(method) ? await event.request.text() : undefined;
-        const result = await javaRequest(event, path + event.url.search, { method, body });
+        let result;
+        if (path === 'requests' && method === 'GET' && !event.url.search) {
+            result = await getStudents(event);
+        } else {
+            result = await javaRequest(event, path + event.url.search, { method, body });
+        }
+        if (isStudent && method !== 'GET') clearStudentsCache();
         if (method === 'DELETE') return new Response(null, { status: 204, headers });
         return json(result, { status: method === 'POST' ? 201 : 200, headers });
     } catch (error) {
