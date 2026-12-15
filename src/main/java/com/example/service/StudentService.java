@@ -16,21 +16,26 @@ import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
 import java.util.*;
 
+import static com.example.service.StudentEventOutbox.EventType.*;
+
 @Service
 @Transactional(readOnly = true)
 public class StudentService {
     private final StudentRepository repository;
     private final Validator validator;
     private final ObjectMapper mapper;
+    private final StudentEventOutbox events;
     private static final Map<String, String> SORT_FIELDS = Map.of(
         "ID", "id", "fullName", "fullName", "group", "group", "ISU", "isu",
         "dormNumber", "dormNumber", "room", "room", "dateArrived", "dateArrived",
         "isForeign", "foreignStudent", "notes", "notes");
 
-    public StudentService(StudentRepository repository, Validator validator, ObjectMapper mapper) {
+    public StudentService(StudentRepository repository, Validator validator, ObjectMapper mapper,
+                          StudentEventOutbox events) {
         this.repository = repository;
         this.validator = validator;
         this.mapper = mapper;
+        this.events = events;
     }
 
     public List<StudentDto> list(String fullName, String group, Integer dormitory,
@@ -83,27 +88,32 @@ public class StudentService {
 
     public StudentDto get(UUID id) { return toDto(find(id)); }
 
+    // ! Student changes and events -------------------------------------------
     @Transactional
-    public StudentDto create(StudentDto dto) {
+    public StudentDto create(StudentDto dto, UUID actorId) {
         validate(dto);
         if (repository.existsByIsu(dto.isu)) throw new ApiException(409, "Student with this ISU already exists");
         Student student = new Student();
         apply(student, dto);
-        return toDto(repository.saveAndFlush(student));
+        Student saved = repository.saveAndFlush(student);
+        events.enqueue(CREATED, saved.getId(), actorId);
+        return toDto(saved);
     }
 
     @Transactional
-    public StudentDto replace(UUID id, StudentDto dto) {
+    public StudentDto replace(UUID id, StudentDto dto, UUID actorId) {
         Student student = find(id);
         validateId(id, dto.id);
         validate(dto);
         checkUniqueIsu(dto.isu, id);
         apply(student, dto);
-        return toDto(repository.saveAndFlush(student));
+        Student saved = repository.saveAndFlush(student);
+        events.enqueue(UPDATED, saved.getId(), actorId);
+        return toDto(saved);
     }
 
     @Transactional
-    public StudentDto patch(UUID id, Map<String, Object> fields) {
+    public StudentDto patch(UUID id, Map<String, Object> fields, UUID actorId) {
         Student student = find(id);
         JsonNode changes = mapper.valueToTree(fields);
         if (changes.has("ID") && !changes.get("ID").equals(mapper.valueToTree(id.toString()))) {
@@ -121,11 +131,16 @@ public class StudentService {
         validate(dto);
         checkUniqueIsu(dto.isu, id);
         apply(student, dto);
-        return toDto(repository.saveAndFlush(student));
+        Student saved = repository.saveAndFlush(student);
+        events.enqueue(UPDATED, saved.getId(), actorId);
+        return toDto(saved);
     }
 
     @Transactional
-    public void delete(UUID id) { repository.delete(find(id)); }
+    public void delete(UUID id, UUID actorId) {
+        repository.delete(find(id));
+        events.enqueue(DELETED, id, actorId);
+    }
 
     private Student find(UUID id) {
         Student student = repository.findById(id).orElse(null);

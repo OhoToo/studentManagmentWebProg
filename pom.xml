@@ -47,6 +47,9 @@
     <build>
         <resources>
             <resource>
+                <directory>src/main/resources</directory>
+            </resource>
+            <resource>
                 <directory>.</directory>
                 <targetPath>static</targetPath>
                 <includes>

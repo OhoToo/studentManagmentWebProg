@@ -4,6 +4,7 @@
     import { setContext } from 'svelte';
     import { navigating, page } from '$app/state';
     import Navigation from './blocks/navigation.svelte';
+    import StudentNotifications from './blocks/studentNotifications.svelte';
     import { links as baseLinks } from './basePages';
 
 
@@ -12,6 +13,7 @@
     setContext('app', { get user() { return user; } });
 
     let links = $derived(baseLinks.filter(link => {
+        if (link.adminOnly) return user?.role === 'ADMIN';
         const accountLink = link.href === '/login' || link.href === '/register';
         if (user) return !accountLink;
         return accountLink;
@@ -34,6 +36,11 @@
 
 {#if navigating.to}
     <p class="loading-message panel">Загрузка страницы…</p>
+{/if}
+
+<!-- ! Notifications block ------------------------------------------- -->
+{#if user?.role === 'ADMIN'}
+    <StudentNotifications />
 {/if}
 
 <!-- ! Page content block ------------------------------------------- -->

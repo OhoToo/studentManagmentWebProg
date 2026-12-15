@@ -10,5 +10,6 @@ frontend/build
 frontend/.env*
 application.properties
 *.log
+realtime/data/
 .agents
 .codex

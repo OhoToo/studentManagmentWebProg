@@ -20,6 +20,9 @@ services:
     build: .
     environment:
       DATABASE_URL: jdbc:postgresql://db:5432/${POSTGRES_DB:-students}
+      SPRING_SQL_INIT_MODE: always
+      SPRING_SQL_INIT_SCHEMA_LOCATIONS: classpath:realtime-outbox.sql
+      APP_REALTIME_EVENTS_URL: http://realtime:3001/internal/events
       POSTGRES_USER: ${POSTGRES_USER:-students}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-students-local-db-password}
       JWT_SECRET: ${JWT_SECRET:-}
@@ -50,10 +53,34 @@ services:
       HOST: 0.0.0.0
       PORT: "3000"
       BACKEND_URL: http://backend:8080
+      REALTIME_URL: http://realtime:3001
+      BODY_SIZE_LIMIT: 5M
       ORIGIN: http://localhost:${APP_PORT:-8088}
     depends_on:
       backend:
         condition: service_healthy
+
+  # ! Node.js service -------------------------------------------
+  realtime:
+    build: ./realtime
+    environment:
+      BACKEND_URL: http://backend:8080
+      WEBSOCKET_ORIGIN: http://localhost:${APP_PORT:-8088}
+    volumes:
+      - audit_data:/app/data
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - >-
+          fetch('http://127.0.0.1:3001/health').then(
+            response => process.exit(response.ok ? 0 : 1),
+            () => process.exit(1)
+          )
+      interval: 10s
+      timeout: 3s
+      retries: 3
 
   web:
     build:
@@ -64,7 +91,9 @@ services:
       - "127.0.0.1:${APP_PORT:-8088}:80"
     depends_on:
       - frontend
+      - realtime
 
 volumes:
   postgres_data:
   jwt_secret:
+  audit_data:

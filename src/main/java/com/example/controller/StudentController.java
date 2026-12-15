@@ -4,6 +4,8 @@ import com.example.dto.StudentDto;
 import com.example.service.StudentService;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
 import java.util.List;
 import java.util.Map;
@@ -34,23 +36,25 @@ public class StudentController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public StudentDto create(@RequestBody StudentDto dto) {
-        return service.create(dto);
+    public StudentDto create(@RequestBody StudentDto dto, @AuthenticationPrincipal Jwt jwt) {
+        return service.create(dto, UUID.fromString(jwt.getSubject()));
     }
 
     @PutMapping("/{id}")
-    public StudentDto replace(@PathVariable UUID id, @RequestBody StudentDto dto) {
-        return service.replace(id, dto);
+    public StudentDto replace(@PathVariable UUID id, @RequestBody StudentDto dto,
+                              @AuthenticationPrincipal Jwt jwt) {
+        return service.replace(id, dto, UUID.fromString(jwt.getSubject()));
     }
 
     @PatchMapping("/{id}")
-    public StudentDto patch(@PathVariable UUID id, @RequestBody Map<String, Object> changes) {
-        return service.patch(id, changes);
+    public StudentDto patch(@PathVariable UUID id, @RequestBody Map<String, Object> changes,
+                            @AuthenticationPrincipal Jwt jwt) {
+        return service.patch(id, changes, UUID.fromString(jwt.getSubject()));
     }
 
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void delete(@PathVariable UUID id) {
-        service.delete(id);
+    public void delete(@PathVariable UUID id, @AuthenticationPrincipal Jwt jwt) {
+        service.delete(id, UUID.fromString(jwt.getSubject()));
     }
 }
